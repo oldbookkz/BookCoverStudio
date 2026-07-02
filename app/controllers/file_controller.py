@@ -36,19 +36,23 @@ class FileController:
 
         self.window.book_list.clear_books()
 
-        files = []
+        # -------------------------------------------------
+        # Поиск изображений без дубликатов
+        # -------------------------------------------------
+
+        files = {}
 
         for ext in self.IMAGE_EXTENSIONS:
 
-            files.extend(
-                self.window.current_folder.glob(ext)
-            )
+            for file in self.window.current_folder.glob(ext):
+                files[file.resolve()] = file
 
-            files.extend(
-                self.window.current_folder.glob(ext.upper())
-            )
+            for file in self.window.current_folder.glob(ext.upper()):
+                files[file.resolve()] = file
 
-        files = sorted(files)
+        files = sorted(files.values())
+
+        # -------------------------------------------------
 
         if not files:
 

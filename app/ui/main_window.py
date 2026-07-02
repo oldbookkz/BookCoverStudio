@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -33,7 +32,8 @@ class MainWindow(QMainWindow):
 
         self.build_toolbar()
         self.build_ui()
-        self.create_shortcuts()     
+        self.create_shortcuts()
+
     # -----------------------------------------------------
 
     def build_toolbar(self):
@@ -142,13 +142,20 @@ class MainWindow(QMainWindow):
 
         self.book_list.clear_books()
 
-        files = []
+        # -----------------------------------------
+        # Поиск изображений без дубликатов
+        # -----------------------------------------
+
+        files = {}
 
         for ext in ("*.jpg", "*.jpeg", "*.png", "*.tif", "*.tiff"):
-            files.extend(self.current_folder.glob(ext))
-            files.extend(self.current_folder.glob(ext.upper()))
 
-        files = sorted(files)
+            for f in self.current_folder.glob(ext):
+                files[f.resolve()] = f
+
+        files = sorted(files.values())
+
+        # -----------------------------------------
 
         if not files:
 
@@ -184,13 +191,13 @@ class MainWindow(QMainWindow):
         full = self.current_folder / filename
 
         self.viewer.load_image(str(full))
-        
+
         self.viewer.setFocus()
 
         self.book_list.mark_current(row)
 
         self.statusBar().showMessage(filename)
-          
+
     # -----------------------------------------------------
 
     def next_book(self):
@@ -213,15 +220,11 @@ class MainWindow(QMainWindow):
 
     def create_shortcuts(self):
 
-        # Поворот влево
-
         QShortcut(
             QKeySequence("Q"),
             self,
             activated=lambda: self.viewer.rotate_left(),
         )
-
-        # Поворот вправо
 
         QShortcut(
             QKeySequence("E"),
@@ -229,15 +232,11 @@ class MainWindow(QMainWindow):
             activated=lambda: self.viewer.rotate_right(),
         )
 
-        # Сброс
-
         QShortcut(
             QKeySequence("R"),
             self,
             activated=self.viewer.reset_rotation,
         )
-
-        # Перспектива
 
         QShortcut(
             QKeySequence("P"),
@@ -245,15 +244,11 @@ class MainWindow(QMainWindow):
             activated=self.viewer.toggle_perspective,
         )
 
-        # Следующая книга
-
         QShortcut(
             QKeySequence(Qt.Key_Down),
             self,
             activated=self.next_book,
         )
-
-        # Предыдущая книга
 
         QShortcut(
             QKeySequence(Qt.Key_Up),
