@@ -23,7 +23,7 @@ class BookList(QListWidget):
 
     def add_book(self, filename):
 
-        item = QListWidgetItem("○ " + filename)
+        item = QListWidgetItem(filename)
 
         item.setData(Qt.UserRole, filename)
 
@@ -35,8 +35,10 @@ class BookList(QListWidget):
 
         item = self.item(row)
 
-        item.setText("✓ " + item.data(Qt.UserRole))
+        if item is None:
+            return
 
+        item.setText("✓ " + item.data(Qt.UserRole))
         item.setForeground(QColor(0, 150, 0))
 
     # -------------------------------------------------
@@ -45,16 +47,22 @@ class BookList(QListWidget):
 
         item = self.item(row)
 
-        item.setText("⚠ " + item.data(Qt.UserRole))
+        if item is None:
+            return
 
+        item.setText("⚠ " + item.data(Qt.UserRole))
         item.setForeground(QColor(220, 130, 0))
 
     # -------------------------------------------------
 
     def mark_current(self, row):
+        """
+        Текущая книга выделяется стандартным
+        механизмом Qt. Текст элемента
+        не изменяется.
+        """
 
-        item = self.item(row)
+        if row < 0:
+            return
 
-        item.setText("▶ " + item.data(Qt.UserRole))
-
-        item.setForeground(QColor(40, 100, 255))
+        self.setCurrentRow(row)
