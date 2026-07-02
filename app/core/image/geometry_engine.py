@@ -12,21 +12,42 @@ class GeometryEngine:
     """
     Геометрический движок BookCoverStudio.
 
-    Никогда не изменяет оригинальное изображение.
-
-    Всегда строит новое изображение
-    из параметров BookState.
+    Загружает изображение только один раз.
+    Повторные операции используют кэш.
     """
 
-    def __init__(self):
+    #
+    # Общий кэш изображений
+    #
+    _cache: dict[str, any] = {}
 
-        self.image = None
+    def __init__(self):
+        pass
 
     # ---------------------------------------------------------
 
-    def load(self, filename):
+    @classmethod
+    def clear_cache(cls):
+        """Очистить кэш изображений."""
+        cls._cache.clear()
 
-        filename = str(Path(filename))
+    # ---------------------------------------------------------
+
+    @classmethod
+    def load(cls, filename):
+
+        filename = str(Path(filename).resolve())
+
+        #
+        # Уже загружено
+        #
+
+        if filename in cls._cache:
+            return cls._cache[filename]
+
+        #
+        # Загружаем
+        #
 
         try:
 
@@ -42,16 +63,30 @@ class GeometryEngine:
         if image is None:
             return None
 
+        #
+        # Сохраняем в кэш
+        #
+
+        cls._cache[filename] = image
+
         return image
 
     # ---------------------------------------------------------
 
     def render(self, book: Book):
 
-        image = self.load(book.filename)
+        source = self.load(book.filename)
 
-        if image is None:
+        if source is None:
             return None
+
+        #
+        # Работаем только с копией,
+        # оригинал в кэше никогда
+        # не изменяется.
+        #
+
+        image = source.copy()
 
         state = book.state
 
