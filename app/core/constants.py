@@ -1,0 +1,32 @@
+# Размеры
+
+SQUARE_SIZE = 2000
+
+OZON_WIDTH = 1500
+OZON_HEIGHT = 2000
+
+
+# Масштаб книги
+
+SQUARE_BOOK_HEIGHT = 1760
+
+OZON_BOOK_HEIGHT = 1860
+
+
+# Смещение книги
+
+SQUARE_OFFSET_X = 0
+SQUARE_OFFSET_Y = -10
+
+OZON_OFFSET_X = 0
+OZON_OFFSET_Y = -20
+
+
+# Тень
+
+SHADOW_X = -42
+SHADOW_Y = 26
+
+SHADOW_BLUR = 34
+
+SHADOW_ALPHA = 95
