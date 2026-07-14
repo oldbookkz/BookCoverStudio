@@ -6,6 +6,7 @@ from app.models.book import Book
 
 from .rotate import rotate
 from .perspective import perspective
+from .perspective_transform import PerspectiveTransform
 
 
 class GeometryEngine:
@@ -110,6 +111,13 @@ class GeometryEngine:
             image = perspective(
                 image,
                 state.perspective,
+            )
+            
+        elif book.detected and book.detected_corners:
+
+            image = PerspectiveTransform.transform(
+                image,
+                book.detected_corners,
             )
 
         return image
