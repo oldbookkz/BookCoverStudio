@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from app.ui.selection_rect import SelectionRect
+
 from PySide6.QtCore import Qt, QLineF
 from PySide6.QtGui import QPainter, QPen
 from PySide6.QtWidgets import (
@@ -24,6 +26,8 @@ class ImageView(QGraphicsView):
 
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
+        self.selection_rect = SelectionRect()
+        self.scene.addItem(self.selection_rect)
 
         self.book = None
         self.book_item = None

@@ -1,5 +1,8 @@
 from pathlib import Path
 
+from app.core.image.background_remover import BackgroundRemover
+from app.core.image.geometry_engine import GeometryEngine
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (
@@ -57,6 +60,7 @@ class MainWindow(QMainWindow):
         toolbar.addWidget(btn_continue)
 
         btn_open.clicked.connect(self.open_folder)
+        btn_start.clicked.connect(self.start_processing)
 
     # -----------------------------------------------------
 
@@ -216,6 +220,68 @@ class MainWindow(QMainWindow):
         if row > 0:
             self.book_list.setCurrentRow(row - 1)
 
+    # -----------------------------------------------------
+
+    def start_processing(self):
+
+        row = self.book_list.currentRow()
+
+        if row < 0:
+            QMessageBox.information(
+                self,
+                "BookCoverStudio",
+                "Выберите книгу."
+            )
+            return
+
+        if self.viewer.book is None:
+            QMessageBox.warning(
+                self,
+                "BookCoverStudio",
+                "Книга не загружена."
+            )
+            return
+
+        book = self.viewer.book
+        
+        image = GeometryEngine().render(book)
+
+        if image is not None:
+            BackgroundRemover.save_debug(
+                image,
+                self.current_folder / "debug",
+            )
+        
+
+        exporter = ExportEngine()
+
+        stem = Path(book.filename).stem
+
+        square_name = self.current_folder / f"{stem}F.png"
+
+        portrait_name = self.current_folder / f"{stem}_3x4.jpg"
+
+        ok = exporter.export(
+            book,
+            square_name,
+            portrait_name,
+        )
+
+        if ok:
+            QMessageBox.information(
+                self,
+                "BookCoverStudio",
+                f"Экспорт завершён.\n\n"
+                f"{square_name.name}\n"
+                f"{portrait_name.name}"
+            )
+        else:
+            QMessageBox.warning(
+                self,
+                "BookCoverStudio",
+                "Ошибка экспорта."
+            )
+            
     # -----------------------------------------------------
 
     def create_shortcuts(self):

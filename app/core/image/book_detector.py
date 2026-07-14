@@ -6,95 +6,28 @@ import numpy as np
 
 class BookDetector:
     """
-    Автоматический поиск книги на фотографии.
-
-    Возвращает четыре угла книги
-    в порядке:
-
-        TL ─── TR
-        │       │
-        BL ─── BR
-
-    Если книгу найти не удалось —
-    возвращает None.
+    Поиск книги по её внешним границам.
+    Пока только обнаружение контура.
     """
 
-    # ---------------------------------------------------------
+    def __init__(self):
 
-    @staticmethod
-    def _order_points(points: np.ndarray) -> np.ndarray:
-        """
-        Сортировка углов:
-
-        TL
-        TR
-        BR
-        BL
-        """
-
-        pts = np.asarray(points, dtype=np.float32)
-
-        s = pts.sum(axis=1)
-        diff = np.diff(pts, axis=1).reshape(-1)
-
-        ordered = np.zeros((4, 2), dtype=np.float32)
-
-        # Top Left
-        ordered[0] = pts[np.argmin(s)]
-
-        # Bottom Right
-        ordered[2] = pts[np.argmax(s)]
-
-        # Top Right
-        ordered[1] = pts[np.argmin(diff)]
-
-        # Bottom Left
-        ordered[3] = pts[np.argmax(diff)]
-
-        return ordered
+        self.min_area = 50000
 
     # ---------------------------------------------------------
 
-    @staticmethod
-    def detect(image):
+    def detect(
+        self,
+        image,
+    ):
 
         if image is None:
             return None
-
-        original_h, original_w = image.shape[:2]
-
-        #
-        # Уменьшаем изображение для скорости
-        #
-
-        max_size = 1200
-
-        scale = 1.0
-
-        if max(original_w, original_h) > max_size:
-
-            scale = max_size / max(original_w, original_h)
-
-            image = cv2.resize(
-                image,
-                None,
-                fx=scale,
-                fy=scale,
-                interpolation=cv2.INTER_AREA,
-            )
-
-        #
-        # Серый
-        #
 
         gray = cv2.cvtColor(
             image,
             cv2.COLOR_BGR2GRAY,
         )
-
-        #
-        # Немного сгладим шум
-        #
 
         gray = cv2.GaussianBlur(
             gray,
@@ -102,29 +35,32 @@ class BookDetector:
             0,
         )
 
-        #
-        # Границы
-        #
-
         edges = cv2.Canny(
             gray,
-            60,
-            180,
+            40,
+            120,
         )
 
-        #
-        # Закрываем разрывы
-        #
+        kernel = np.ones(
+            (5, 5),
+            np.uint8,
+        )
 
-        kernel = np.ones((5, 5), np.uint8)
+        edges = cv2.morphologyEx(
+            edges,
+            cv2.MORPH_CLOSE,
+            kernel,
+            iterations=2,
+        )
 
-        edges = cv2.dilate(edges, kernel, iterations=1)
-        edges = cv2.erode(edges, kernel, iterations=1)
-
-        #
-        # Контуры
-        #
-
+        return self._find_best_contour(edges)
+        
+    # ---------------------------------------------------------
+    
+    def _find_best_contour(
+        self,
+        edges,
+    ):
         contours, _ = cv2.findContours(
             edges,
             cv2.RETR_EXTERNAL,
@@ -134,17 +70,15 @@ class BookDetector:
         if not contours:
             return None
 
-        #
-        # Самые большие сначала
-        #
+        best = None
+        best_score = -1.0
 
-        contours = sorted(
-            contours,
-            key=cv2.contourArea,
-            reverse=True,
-        )
+        for contour in contours:
 
-        for contour in contours[:20]:
+            area = cv2.contourArea(contour)
+
+            if area < self.min_area:
+                continue
 
             perimeter = cv2.arcLength(
                 contour,
@@ -157,32 +91,132 @@ class BookDetector:
                 True,
             )
 
+            score = 0.0
+
             #
-            # Ищем четырехугольник
+            # Чем больше площадь —
+            # тем лучше.
             #
 
-            if len(approx) != 4:
+            score += area / 1000.0
+
+            #
+            # Выпуклый контур.
+            #
+
+            if cv2.isContourConvex(approx):
+                score += 50.0
+
+            #
+            # Предпочитаем четырехугольники.
+            #
+
+            if len(approx) == 4:
+                score += 100.0
+
+            #
+            # Насколько хорошо контур
+            # заполняет свой прямоугольник.
+            #
+
+            x, y, w, h = cv2.boundingRect(approx)
+
+            rect_area = w * h
+
+            if rect_area > 0:
+
+                fill = area / rect_area
+
+                score += fill * 120.0
+            #
+            # Близость центра контура
+            # к центру фотографии.
+            #
+
+            cx = x + w / 2.0
+            cy = y + h / 2.0
+
+            image_h, image_w = edges.shape[:2]
+
+            dx = abs(cx - image_w / 2.0)
+            dy = abs(cy - image_h / 2.0)
+
+            distance = np.hypot(dx, dy)
+
+            max_distance = np.hypot(
+                image_w / 2.0,
+                image_h / 2.0,
+            )
+
+            score += (
+                1.0 - distance / max_distance
+            ) * 40.0
+            
+            #
+            # Штраф за слишком узкие
+            # и слишком широкие фигуры.
+            #
+
+            ratio = w / h
+
+            if 0.35 <= ratio <= 0.90:
+                score += 40.0
+
+            if score > best_score:
+
+                rect = cv2.minAreaRect(contour)
+
+                box = cv2.boxPoints(rect)
+
+                box = np.int32(box)
+
+                best_score = score
+                best = box
+
+        return best
+
+    # ---------------------------------------------------------
+
+    def _find_lines(
+        self,
+        edges,
+    ):
+        lines = cv2.HoughLinesP(
+            edges,
+            1,
+            np.pi / 180,
+            threshold=100,
+            minLineLength=200,
+            maxLineGap=20,
+        )
+
+        if lines is None:
+            return None
+
+        result = []
+
+        for line in lines:
+
+            x1, y1, x2, y2 = line[0]
+
+            length = np.hypot(
+                x2 - x1,
+                y2 - y1,
+            )
+
+            if length < 150:
                 continue
 
-            pts = approx.reshape(4, 2).astype(np.float32)
+            result.append(
+                (
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    length,
+                )
+            )
 
-            #
-            # Всегда приводим углы к порядку:
-            # TL → TR → BR → BL
-            #
+        return result
 
-            pts = BookDetector._order_points(pts)
-
-            #
-            # Возвращаем координаты
-            # в полном размере изображения
-            #
-
-            pts /= scale
-
-            return [
-                (float(x), float(y))
-                for x, y in pts
-            ]
-
-        return None
+    # ---------------------------------------------------------
