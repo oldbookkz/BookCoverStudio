@@ -17,3 +17,11 @@ venv/
 # Output folders
 output_square/
 output_3x4/
+
+# Test results
+input/tests/results/
+input/tests/detector/
+input/tests/perspective/
+
+# Archives
+*.zip
