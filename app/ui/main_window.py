@@ -62,7 +62,7 @@ class MainWindow(QMainWindow):
         toolbar.addWidget(btn_continue)
 
         btn_open.clicked.connect(self.open_folder)
-        btn_start.clicked.connect(self.start_processing)
+        btn_start.clicked.connect(self.process_folder)
 
     # -----------------------------------------------------
 
@@ -282,8 +282,114 @@ class MainWindow(QMainWindow):
                 "BookCoverStudio",
                 "Ошибка экспорта."
             )
-            
+     
+     
+     # -----------------------------------------------------
+
+    def process_folder(self):
+
+        if self.current_folder is None:
+            return
+
+        total = self.book_list.count()
+
+        if total == 0:
+            return
+
+        ok_count = 0
+        err_count = 0
+        errors = []
+
+        exporter = ExportEngine()
+
+        for row in range(total):
+
+            self.book_list.setCurrentRow(row)
+
+            QApplication.processEvents()
+
+            if self.viewer.book is None:
+                err_count += 1
+                continue
+
+            book = self.viewer.book
+
+            try:
+
+                stem = Path(book.filename).stem
+
+                square_folder = (
+                    self.current_folder /
+                    "output_square"
+                )
+
+                portrait_folder = (
+                    self.current_folder /
+                    "output_3x4"
+                )
+
+                square_folder.mkdir(
+                    exist_ok=True
+                )
+
+                portrait_folder.mkdir(
+                    exist_ok=True
+                )
+
+                square_name = (
+                    square_folder /
+                    f"{stem}F.png"
+                )
+
+                portrait_name = (
+                    portrait_folder /
+                    f"{stem}_3x4.jpg"
+                )
+
+                ok = exporter.export(
+                    book,
+                    square_name,
+                    portrait_name,
+                )
+
+                if ok:
+                    ok_count += 1
+                else:
+                    err_count += 1
+                    errors.append(book.filename)
+
+            except Exception as e:
+
+                print(e)
+
+                err_count += 1
+
+                errors.append(
+                    f"{book.filename} : {e}"
+                )
+
+        if errors:
+
+            with open(
+                self.current_folder / "errors.txt",
+                "w",
+                encoding="utf-8",
+            ) as f:
+
+                for line in errors:
+                    f.write(line + "\n")
+
+        QMessageBox.information(
+            self,
+            "Готово",
+            f"Обработано: {ok_count}\n"
+            f"Ошибок: {err_count}"
+        )
+     
+     
     # -----------------------------------------------------
+    
+    
 
     def create_shortcuts(self):
 
