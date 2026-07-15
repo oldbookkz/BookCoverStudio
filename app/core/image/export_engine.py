@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from app.core.image.trimmer import Trimmer
 
 import cv2
@@ -6,6 +7,8 @@ import numpy as np
 
 from app.models.book import Book
 from .geometry_engine import GeometryEngine
+from .background_remover import BackgroundRemover
+from .debug_pipeline import DebugPipeline
 
 
 class ExportEngine:
@@ -21,6 +24,10 @@ class ExportEngine:
 
     PORTRAIT_WIDTH = 1500
     PORTRAIT_HEIGHT = 2000
+    
+    TOP_MARGIN = 150
+    SIDE_MARGIN = 80
+    BOTTOM_MARGIN = 80
 
     def __init__(self):
         self.geometry = GeometryEngine()
@@ -126,8 +133,11 @@ class ExportEngine:
         image,
         background=(0, 0, 0, 0),
     ):
-        
+
         image = self.ensure_rgba(image)
+
+        image = Trimmer.trim(image)
+        
         h, w = image.shape[:2]
 
         canvas = np.zeros(
@@ -141,14 +151,14 @@ class ExportEngine:
 
         if len(background) == 4:
             canvas[:] = background
-
+            
         x = (self.SQUARE_SIZE - w) // 2
 
         #
         # Верхнее поле около 150 px
         #
 
-        y = 150
+        y = self.TOP_MARGIN
         
         shadow = self.create_shadow(image)
 
@@ -176,6 +186,10 @@ class ExportEngine:
         background=(255, 255, 255),
     ):
 
+        image = self.ensure_rgba(image)
+
+        image = Trimmer.trim(image)
+
         h, w = image.shape[:2]
 
         canvas = np.full(
@@ -194,7 +208,7 @@ class ExportEngine:
         # Верхнее поле такое же
         #
 
-        y = 150
+        y = self.TOP_MARGIN
 
         shadow = self.create_shadow(image)
 
@@ -221,11 +235,13 @@ class ExportEngine:
         image,
         filename,
     ):
-        """
-        Сохранить квадратный PNG.
-        """
 
         canvas = self.make_square_canvas(image)
+
+        DebugPipeline.save(
+            "07_canvas.png",
+            canvas,
+        )
 
         ok = cv2.imwrite(
             str(filename),
@@ -275,6 +291,8 @@ class ExportEngine:
         if image is None:
             return False
 
+        image = BackgroundRemover.remove(image)
+
         return self.save_square(
             image,
             filename,
@@ -295,6 +313,8 @@ class ExportEngine:
 
         if image is None:
             return False
+            
+        image = BackgroundRemover.remove(image)
 
         return self.save_portrait(
             image,
@@ -317,6 +337,8 @@ class ExportEngine:
 
         if image is None:
             return False
+            
+        image = BackgroundRemover.remove(image)
 
         ok1 = self.save_square(
             image,

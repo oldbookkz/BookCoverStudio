@@ -2,10 +2,12 @@ from pathlib import Path
 
 from app.core.image.background_remover import BackgroundRemover
 from app.core.image.geometry_engine import GeometryEngine
+from app.core.image.export_engine import ExportEngine
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -243,7 +245,7 @@ class MainWindow(QMainWindow):
             return
 
         book = self.viewer.book
-        
+
         image = GeometryEngine().render(book)
 
         if image is not None:
@@ -251,7 +253,6 @@ class MainWindow(QMainWindow):
                 image,
                 self.current_folder / "debug",
             )
-        
 
         exporter = ExportEngine()
 

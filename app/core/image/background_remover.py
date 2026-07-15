@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .debug_pipeline import DebugPipeline
 
 import cv2
 import numpy as np
@@ -299,6 +300,7 @@ class BackgroundRemover:
         rgba = image.copy()
 
         rgba[:, :, 3] = mask
+        rgba[mask == 0, :3] = 0
 
         return rgba
 
@@ -326,19 +328,20 @@ class BackgroundRemover:
         cutout = image.copy()
 
         cutout[:, :, 3] = mask
+        cutout[mask == 0, :3] = 0
 
-        cv2.imwrite(
-            str(folder / "debug_original.png"),
+        DebugPipeline.save(
+            "01_original.png",
             image[:, :, :3],
         )
 
-        cv2.imwrite(
-            str(folder / "debug_mask.png"),
+        DebugPipeline.save(
+            "04_mask.png",
             mask,
         )
 
-        cv2.imwrite(
-            str(folder / "debug_cutout.png"),
+        DebugPipeline.save(
+            "05_cutout.png",
             cutout,
         )
 
@@ -358,5 +361,6 @@ class BackgroundRemover:
         rgba = image.copy()
 
         rgba[:, :, 3] = mask
+        rgba[mask == 0, :3] = 0
 
         return mask, rgba

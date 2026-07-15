@@ -8,6 +8,29 @@ class Trimmer:
     """
 
     @staticmethod
+    def trim(image, padding=10):
+        """
+        Универсальная обрезка изображения.
+
+        Если есть альфа-канал — обрезает по нему.
+        Иначе возвращает изображение без изменений.
+        """
+
+        if image is None:
+            return image
+
+        if len(image.shape) < 3:
+            return image
+
+        if image.shape[2] == 4:
+            return Trimmer.trim_alpha(
+                image,
+                padding,
+            )
+
+        return image
+
+    @staticmethod
     def trim_alpha(image, padding=10):
         """
         Удаляет пустые прозрачные поля вокруг книги.
